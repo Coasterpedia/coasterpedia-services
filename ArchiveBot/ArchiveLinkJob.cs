@@ -190,7 +190,8 @@ public partial class ArchiveLinkJob
             var savable = link?.Health is LinkHealth.Alive or LinkHealth.Unknown;
 
             // Only a live link keeps its redirect: one landing on a home or landing page is a failure.
-            var redirectTarget = ignoreRedirect || link?.RedirectTarget == null ? null : new Uri(link.RedirectTarget);
+            // Every Uri leaves as AbsoluteUri: ToString() unescapes, and a space ends a link in wikitext.
+            var redirectTarget = ignoreRedirect || link?.RedirectTarget == null ? null : new Uri(link.RedirectTarget).AbsoluteUri;
 
             if (!hasArchive)
             {
@@ -202,7 +203,7 @@ public partial class ArchiveLinkJob
                 if (snapshot == null && redirectTarget != null)
                 {
                     _logger.LogInformation("Checking web archive for redirect link");
-                    snapshot = await _waybackClient.FindSnapshot(redirectTarget.ToString(), accessDate, publishDate);
+                    snapshot = await _waybackClient.FindSnapshot(redirectTarget, accessDate, publishDate);
                 }
 
                 if (snapshot != null)
@@ -221,23 +222,23 @@ public partial class ArchiveLinkJob
                     // Saving now would capture the error or the page it redirects to, not the cited page.
                     _logger.LogInformation("Archive not found and URL is failing, not saving");
                 }
-                else if (_waybackClient.IsExcluded(redirectTarget?.ToString() ?? url))
+                else if (_waybackClient.IsExcluded(redirectTarget ?? url))
                 {
                     _logger.LogInformation("Archive not found and URL is excluded from the Wayback Machine, not saving");
                 }
-                else if (_archiveClient.PausedUntil(redirectTarget?.ToString() ?? url) is { } until)
+                else if (_archiveClient.PausedUntil(redirectTarget ?? url) is { } until)
                 {
                     _logger.LogInformation("Archive not found and saves to this host are paused until {Until}, not saving", until);
                 }
                 else
                 {
                     _logger.LogInformation("Archive not found, saving page");
-                    var capture = await _archiveClient.SavePage(redirectTarget?.ToString() ?? url);
+                    var capture = await _archiveClient.SavePage(redirectTarget ?? url);
 
                     if (capture.Snapshot is { } location)
                     {
                         _logger.LogInformation("Saving page successful, updating reference");
-                        UpdateArgument(citationTemplate, "archive-url", location.ToString());
+                        UpdateArgument(citationTemplate, "archive-url", location.AbsoluteUri);
                         UpdateArgument(citationTemplate, "archive-date", _time.GetUtcNow().ToString("yyyy-MM-dd"));
                         hasArchive = true;
                     }

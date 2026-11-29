@@ -251,6 +251,29 @@ public class ArchiveLinkJobTests
         Assert.DoesNotContain(_h.Wayback.Calls, c => c.Url.Contains("sixflags.com"));
     }
 
+    // Uri.ToString() unescapes, and a space ends the link in wikitext (Fun House (Ramona Park), Nov 2026).
+    [Fact]
+    public async Task A_saved_archive_keeps_the_link_escaped()
+    {
+        _h.Sites.Answer("https://spaces.example/The%20Ledger/1939.pdf", HttpStatusCode.OK);
+
+        var output = await _h.Rewrite("A.<ref>{{cite web|url=https://spaces.example/The%20Ledger/1939.pdf|title=C}}</ref>");
+
+        Assert.Equal(["https://spaces.example/The%20Ledger/1939.pdf"], _h.Archive.Saved);
+        Assert.Contains($"archive-url=https://web.archive.org/web/{FakeArchive.SavedAt}/https://spaces.example/The%20Ledger/1939.pdf|", output);
+    }
+
+    [Fact]
+    public async Task A_moved_page_keeps_its_new_address_escaped()
+    {
+        _h.Sites.Answer("https://moved.example/old", HttpStatusCode.OK, "https://moved.example/The%20New");
+
+        await _h.Rewrite("A.<ref>{{cite web|url=https://moved.example/old|title=A}}</ref>");
+
+        Assert.Contains(_h.Wayback.Calls, c => c.Url == "https://moved.example/The%20New");
+        Assert.Equal(["https://moved.example/The%20New"], _h.Archive.Saved);
+    }
+
     [Fact]
     public async Task A_moved_page_uses_its_new_address()
     {

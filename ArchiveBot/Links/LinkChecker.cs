@@ -35,7 +35,7 @@ public class LinkChecker
             return previous;
         }
 
-        var response = await _webClient.CheckUrlAvailable(uri.ToString());
+        var response = await _webClient.CheckUrlAvailable(uri.AbsoluteUri);
         var result = response.Available switch
         {
             true => CheckResult.Success,
@@ -50,7 +50,7 @@ public class LinkChecker
             result = CheckResult.Failure;
         }
 
-        var state = LinkStates.Decide(previous, result, target?.ToString(), now);
+        var state = LinkStates.Decide(previous, result, target?.AbsoluteUri, now);
         _logger.LogInformation("{Url} check {Result}: {Previous} -> {Health}", key, result, previous?.Health, state.Health);
         await _store.Save(key, state);
         return state;

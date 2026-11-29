@@ -140,7 +140,7 @@ public partial class ArchiveFileSourceJob
             return;
         }
 
-        if (waitTurn && await _archiveClient.TakeTurn(sourceUrl.ToString()) is { } slot)
+        if (waitTurn && await _archiveClient.TakeTurn(sourceUrl.AbsoluteUri) is { } slot)
         {
             _logger.LogInformation("Saves to {Host} are spaced out, trying {PageName} again at {Slot:u}", sourceUrl.Host, pageName, slot);
             throw new DeferredException(slot, $"Waiting for a save slot on {sourceUrl.Host} at {slot:u}");
@@ -148,13 +148,13 @@ public partial class ArchiveFileSourceJob
 
         // Throw rather than skip so the source is tried again: the snapshot is only useful while it still shows the
         // licence the file was uploaded under.
-        if (_archiveClient.PausedUntil(sourceUrl.ToString()) is { } until)
+        if (_archiveClient.PausedUntil(sourceUrl.AbsoluteUri) is { } until)
         {
             throw new CaptureFailedException($"Saves to {sourceUrl.Host} are paused until {until:u} after failed captures");
         }
 
         _logger.LogInformation("Saving source {SourceUrl} for {PageName}", sourceUrl, pageName);
-        var capture = await _archiveClient.SavePage(sourceUrl.ToString());
+        var capture = await _archiveClient.SavePage(sourceUrl.AbsoluteUri);
         if (capture.Snapshot is not { } location)
         {
             // A page Save Page Now won't ever capture (blocked, gone, login only) isn't worth the retries.
@@ -177,7 +177,7 @@ public partial class ArchiveFileSourceJob
 
         // Keep block-formatted templates ({{Information\n|a=\n|b=\n}}) one argument per line.
         var suffix = information.Arguments.LastOrDefault()?.Value.ToString().EndsWith('\n') == true ? "\n" : "";
-        UpdateArgument(information, "archive-url", location + suffix);
+        UpdateArgument(information, "archive-url", location.AbsoluteUri + suffix);
         UpdateArgument(information, "archive-date", DateTime.UtcNow.ToString("yyyy-MM-dd") + suffix);
 
         _logger.LogInformation("Saving page");
