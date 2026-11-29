@@ -682,7 +682,8 @@ public sealed partial class CargoReader
         var hasTrains = await TableExistsAsync(conn, tx, "Trains", ct);
         // Until the wiki rebuilds Coaster_Elements with Element_Rows, naming the column would fail every pass.
         var hasElementRows = await ColumnExistsAsync(conn, tx, "Coaster_Elements", "Element_Rows", ct);
-        var elementRows = hasElementRows ? ", CAST(t.Element_Rows AS CHAR) AS Rows" : "";
+        // Not "AS Rows": ROWS is reserved in MariaDB.
+        var elementRows = hasElementRows ? ", CAST(t.Element_Rows AS CHAR) AS BulletRows" : "";
         foreach (var ids in Chunks(pageIds))
         {
             past.AddRange(await QueryAsync<PastLocationRow>(conn, tx, $"""
@@ -787,7 +788,7 @@ public sealed partial class CargoReader
                 {
                     PastLocations = [.. pastByPage[r.PageId]],
                     Elements = elementsByPage.GetValueOrDefault(r.PageId)?.Elements?.Split('#').Select(e => e.Trim()).Where(e => e.Length > 0).ToList() ?? [],
-                    ElementRows = ElementBullet.Parse(elementsByPage.GetValueOrDefault(r.PageId)?.Rows),
+                    ElementRows = ElementBullet.Parse(elementsByPage.GetValueOrDefault(r.PageId)?.BulletRows),
                     Components = [.. componentsByPage[r.PageId]],
                     Names = [.. namesByPage[r.PageId]],
                     TrackRows = [.. tracksByPage[r.PageId]],
@@ -804,7 +805,7 @@ public sealed partial class CargoReader
     {
         public required int PageId { get; init; }
         public string? Elements { get; init; }
-        public string? Rows { get; init; }
+        public string? BulletRows { get; init; }
     }
 
     /// <summary>
