@@ -1679,6 +1679,35 @@ components:
             - wooden
             - mixed
             - other
+        layout:
+          type:
+            - string
+            - "null"
+          description: The named track layout the coaster follows, such as figure_eight or wacky_worm. Absent when the article names none, which is most coasters.
+          x-known-values:
+            - accelerator
+            - boomerang
+            - cyclone
+            - double_figure_eight
+            - double_helix
+            - double_loop_and_corkscrew
+            - double_out_and_back
+            - figure_eight
+            - l_shaped_out_and_back
+            - looping_zyklon
+            - out_and_back
+            - oval
+            - shuttle_loop
+            - single_helix_back
+            - single_helix_left
+            - single_helix_middle
+            - single_helix_right
+            - skyloop
+            - triangle
+            - triple_out_and_back
+            - u_shuttle
+            - wacky_worm
+            - zyklon_40m
         train_manufacturers:
           allOf:
             - $ref: "#/components/schemas/RefList"
@@ -1686,8 +1715,8 @@ components:
         elements:
           type: array
           items:
-            $ref: "#/components/schemas/Ref"
-          description: In layout order
+            $ref: "#/components/schemas/CoasterElement"
+          description: Each line of the article's element list, in the order a train meets them. An element the coaster has twice is listed twice.
         tracks:
           type: array
           items:
@@ -1698,6 +1727,29 @@ components:
           items:
             $ref: "#/components/schemas/TrainLayout"
           description: How the coaster's trains or cars are laid out, as the article describes them. Usually one entry. An article that describes more than one layout, such as the original trains and their replacements, lists each in the order it gives them, and nothing says which is current. Absent when the article doesn't describe its trains. stats.riders_per_train is recorded separately and can disagree.
+    CoasterElement:
+      type: object
+      required:
+        - text
+      properties:
+        text:
+          type: string
+          description: The line as the article shows it, such as "Vertical chain lift hill" or "88 foot tall vertical loop"
+        id:
+          type:
+            - integer
+            - "null"
+          description: The element's page. Absent when that page hasn't been written yet
+        name:
+          type:
+            - string
+            - "null"
+          description: The element's page title, such as Chain lift. Absent when the line links no element
+        track:
+          type:
+            - integer
+            - "null"
+          description: "On a coaster with two tracks listed side by side, which track the line belongs to: 1 or 2. Absent otherwise"
     TrainLayout:
       type: object
       required:

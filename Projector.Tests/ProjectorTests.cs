@@ -156,6 +156,26 @@ public class ProjectorTests
     }
 
     [Fact]
+    public void A_coaster_layout_is_a_slug_of_the_infobox_list_and_anything_else_is_reported()
+    {
+        var issues = new List<DataIssue>();
+        Assert.Equal("figure_eight", Map(Row() with { Layout = "Figure Eight" }, issues).Coaster!.Layout);
+        // The list is matched case-insensitively: 5 coasters store "looping zyklon".
+        Assert.Equal("looping_zyklon", Map(Row() with { Layout = "looping zyklon" }, issues).Coaster!.Layout);
+        Assert.Equal("l_shaped_out_and_back", Map(Row() with { Layout = "L-Shaped Out and Back" }, issues).Coaster!.Layout);
+        Assert.Empty(issues);
+
+        // "Terrain" is a type tag, stored in Layout on 4 coasters (2026-11-29).
+        Assert.Null(Map(Row() with { Layout = "Terrain" }, issues).Coaster?.Layout);
+        var issue = Assert.Single(issues);
+        Assert.Equal(("coaster.layout", "Terrain"), (issue.Field, issue.Value));
+
+        var json = Wire.Upsert(Map(Row() with { Layout = "Wacky Worm" }), 1, DateTimeOffset.UnixEpoch)["record"]!["coaster"]!;
+        Assert.Equal("wacky_worm", json["layout"]!.GetValue<string>());
+        Assert.Null(Map(Row()).Coaster?.Layout);
+    }
+
+    [Fact]
     public void Each_trains_layout_is_listed_in_page_order_with_zero_kept()
     {
         // Son of Beast's two layouts, stored out of order, plus a seatless locomotive and single cars.
@@ -305,8 +325,8 @@ public class ProjectorTests
         var doc = VocabularyDocument.Build(Vocab, new ProjectorConfig().AttractionTemplates);
 
         // A field only products offer (slide_material) is left out when no product is listed.
-        Assert.Equal(["type", "status", "restraints", "propulsion", "track_material", "support_material", "classes", "environment",
-            "containment", "exit"], doc.Select(f => f.Key));
+        Assert.Equal(["type", "status", "restraints", "propulsion", "track_material", "support_material", "layout", "classes",
+            "environment", "containment", "exit"], doc.Select(f => f.Key));
         Assert.Equal(["coaster", "ride", "water_slide"], doc["type"]!.AsArray().Select(t => t!["value"]!.GetValue<string>()));
         Assert.Equal("Roller coaster", doc["type"]![0]!["label"]!.GetValue<string>());
 
@@ -529,10 +549,50 @@ public class ProjectorTests
     }
 
     [Fact]
-    public void Elements_keep_layout_order_and_repeats()
+    public void Elements_list_every_bullet_in_order_with_repeats_and_their_words()
     {
-        var c = Map(Row() with { Elements = ["Vertical loop", "Vertical loop", "corkscrew"] });
-        Assert.Equal(["Vertical loop", "Vertical loop", "Corkscrew"], c.Coaster!.Elements!.Select(e => e.Name));
+        // The Smiler's box, as Module:ElementBox stores it (2026-11-29), shortened.
+        var row = Row() with
+        {
+            Elements = ["Chain lift", "Dive loop"],
+            ElementRows = ElementBullet.Parse("0\tChain lift\tChain lift hill\n0\tDive loop\tDive loop\n0\tDive loop\tDive loop\n" +
+                                              "0\tchain lift\tVertical chain lift hill\n0\t\tBridge over highway"),
+        };
+        var elements = Map(row).Coaster!.Elements!;
+
+        Assert.Equal(["Chain lift hill", "Dive loop", "Dive loop", "Vertical chain lift hill", "Bridge over highway"], elements.Select(e => e.Text));
+        Assert.Equal(["Chain lift", "Dive loop", "Dive loop", "Chain lift", null], elements.Select(e => e.Name));
+        Assert.All(elements, e => Assert.Null(e.Track));
+
+        var json = Wire.Upsert(Map(row), 1, DateTimeOffset.UnixEpoch)["record"]!["coaster"]!["elements"]!;
+        Assert.Equal("""{"text":"Vertical chain lift hill","name":"Chain lift"}""", json[3]!.ToJsonString());
+        // No link: words only.
+        Assert.Equal("""{"text":"Bridge over highway"}""", json[4]!.ToJsonString());
+    }
+
+    [Fact]
+    public void A_twin_box_numbers_each_bullets_track()
+    {
+        var row = Row() with { ElementRows = ElementBullet.Parse("1\tLIM\tLIM launch\n2\tCobra roll\t113 foot tall cobra roll\r\n") };
+        var elements = Map(row).Coaster!.Elements!;
+        Assert.Equal([1, 2], elements.Select(e => e.Track));
+        Assert.Equal("113 foot tall cobra roll", elements[1].Text);
+    }
+
+    [Fact]
+    public void A_page_not_yet_restored_with_its_rows_lists_its_distinct_elements()
+    {
+        var elements = Map(Row() with { Elements = ["Vertical loop", "corkscrew"] }).Coaster!.Elements!;
+        Assert.Equal(["Vertical loop", "Corkscrew"], elements.Select(e => e.Name));
+        Assert.Equal(["Vertical loop", "Corkscrew"], elements.Select(e => e.Text));
+    }
+
+    [Fact]
+    public void A_stored_row_needs_three_fields_and_some_words()
+    {
+        var parsed = ElementBullet.Parse("0\tHill\tHill\nbroken line\n0\tHill\t \n\n0\tHill\tA\ttab inside");
+        Assert.Equal([new ElementBullet(0, "Hill", "Hill"), new ElementBullet(0, "Hill", "A\ttab inside")], parsed);
+        Assert.Empty(ElementBullet.Parse(null));
     }
 
     [Fact]

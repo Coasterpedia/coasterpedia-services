@@ -78,6 +78,7 @@ public sealed record AttractionRow
     public string? TrackMaterial { get; init; }
     public string? SupportMaterial { get; init; }
     public string? TrainManufacturer { get; init; }
+    public string? Layout { get; init; }
 
     // Rides.
     public bool? Indoor { get; init; }
@@ -135,8 +136,11 @@ public sealed record AttractionRow
     /// <summary>Roller_Coaster_Past_Locations rows on the page, newest stint first (Ordering 1).</summary>
     public IReadOnlyList<PastLocationRow> PastLocations { get; init; } = [];
 
-    /// <summary>Coaster_Elements.Element: page titles in layout order, repeats kept (two vertical loops are two).</summary>
+    /// <summary>Coaster_Elements.Element: the distinct element pages, in order of first appearance.</summary>
     public IReadOnlyList<string> Elements { get; init; } = [];
+
+    /// <summary>Coaster_Elements.Element_Rows: every bullet in the box, in order, repeats kept. Empty until the page is re-stored with the column.</summary>
+    public IReadOnlyList<ElementBullet> ElementRows { get; init; } = [];
 
     /// <summary>Water_Slide_Components rows on the page, by Ordering.</summary>
     public IReadOnlyList<ComponentRow> Components { get; init; } = [];
@@ -166,6 +170,22 @@ public sealed record TrainRow
     public int? RowsPerCar { get; init; }
     public int? FrontCarRows { get; init; }
     public int? BackCarRows { get; init; }
+}
+
+/// <summary>
+/// One bullet of {{Elementbox}}, as Module:ElementBox stores it: a line of
+/// "track TAB element TAB text". Track 0 is a box without twin tracks; Element
+/// is the bullet's first link, empty when it has none.
+/// </summary>
+public sealed record ElementBullet(int Track, string? Element, string Text)
+{
+    public static IReadOnlyList<ElementBullet> Parse(string? stored) =>
+        (stored ?? "").Split('\n')
+            .Select(line => line.TrimEnd('\r').Split('\t', 3))
+            .Where(f => f.Length == 3 && f[2].Trim().Length > 0)
+            .Select(f => new ElementBullet(int.TryParse(f[0].Trim(), out var t) ? t : 0,
+                f[1].Trim().Length == 0 ? null : f[1].Trim(), f[2].Trim()))
+            .ToList();
 }
 
 /// <summary>One track of a multitrack coaster, with its own figures in the columns Roller_Coasters uses.</summary>
@@ -497,7 +517,7 @@ public sealed partial class CargoReader
         {
             ["Owner"] = "Owner", ["Restraints"] = "Restraints__full",
             ["Propulsion"] = "Class", ["TrackMaterial"] = "Track_Material", ["SupportMaterial"] = "Support_Material",
-            ["TrainManufacturer"] = "Train_Manufacturer",
+            ["TrainManufacturer"] = "Train_Manufacturer", ["Layout"] = "Layout",
             ["Category2"] = "Category2", ["Category3"] = "Category3", ["Category4"] = "Category4",
             ["Category5"] = "Category5", ["Category6"] = "Category6",
         },
@@ -527,7 +547,7 @@ public sealed partial class CargoReader
         "Indoor", "Enclosed", "DarkRide", "Cabins", "NumberOfRides",
         "Coord2Lat", "Coord2Lon", "Coord3Lat", "Coord3Lon", "Coord4Lat", "Coord4Lon", "Coord5Lat", "Coord5Lon", "Coord6Lat", "Coord6Lon",
         "SlideClasses", "Environment", "Containment", "ExitType", "NumberOfSlides", "MaxWeightPerTube",
-        "TrainManufacturer", "Category2", "Category3", "Category4", "Category5", "Category6",
+        "TrainManufacturer", "Category2", "Category3", "Category4", "Category5", "Category6", "Layout",
     ];
 
     /// <summary>
@@ -660,6 +680,9 @@ public sealed partial class CargoReader
         var hasTracks = await TableExistsAsync(conn, tx, "Coaster_Tracks", ct);
         var trains = new List<TrainRow>();
         var hasTrains = await TableExistsAsync(conn, tx, "Trains", ct);
+        // Until the wiki rebuilds Coaster_Elements with Element_Rows, naming the column would fail every pass.
+        var hasElementRows = await ColumnExistsAsync(conn, tx, "Coaster_Elements", "Element_Rows", ct);
+        var elementRows = hasElementRows ? ", CAST(t.Element_Rows AS CHAR) AS Rows" : "";
         foreach (var ids in Chunks(pageIds))
         {
             past.AddRange(await QueryAsync<PastLocationRow>(conn, tx, $"""
@@ -674,7 +697,7 @@ public sealed partial class CargoReader
                 ORDER BY t._pageID, t.Ordering, t._ID
                 """, new { ids }, ct));
             elements.AddRange(await QueryAsync<ElementRow>(conn, tx, $"""
-                SELECT t._pageID AS PageId, CAST(t.Element__full AS CHAR) AS Elements
+                SELECT t._pageID AS PageId, CAST(t.Element__full AS CHAR) AS Elements{elementRows}
                 FROM {Cargo("Coaster_Elements")} t
                 WHERE t._pageNamespace = 0 {PageFilter("t._pageID", ids)}
                 ORDER BY t._pageID, t._ID
@@ -719,7 +742,7 @@ public sealed partial class CargoReader
 
         var pastByPage = past.ToLookup(r => r.PageId);
         // One Coaster_Elements row per page on 2026-10-12 (1,722); a second would be a second infobox's.
-        var elementsByPage = elements.GroupBy(r => r.PageId).ToDictionary(g => g.Key, g => g.First().Elements);
+        var elementsByPage = elements.GroupBy(r => r.PageId).ToDictionary(g => g.Key, g => g.First());
         var componentsByPage = components.ToLookup(r => r.PageId);
         var namesByPage = names.ToLookup(r => r.PageId);
         var tracksByPage = tracks.ToLookup(r => r.PageId);
@@ -763,7 +786,8 @@ public sealed partial class CargoReader
                 rows.AddRange(found.Select(r => r with
                 {
                     PastLocations = [.. pastByPage[r.PageId]],
-                    Elements = elementsByPage.GetValueOrDefault(r.PageId)?.Split('#').Select(e => e.Trim()).Where(e => e.Length > 0).ToList() ?? [],
+                    Elements = elementsByPage.GetValueOrDefault(r.PageId)?.Elements?.Split('#').Select(e => e.Trim()).Where(e => e.Length > 0).ToList() ?? [],
+                    ElementRows = ElementBullet.Parse(elementsByPage.GetValueOrDefault(r.PageId)?.Rows),
                     Components = [.. componentsByPage[r.PageId]],
                     Names = [.. namesByPage[r.PageId]],
                     TrackRows = [.. tracksByPage[r.PageId]],
@@ -780,6 +804,7 @@ public sealed partial class CargoReader
     {
         public required int PageId { get; init; }
         public string? Elements { get; init; }
+        public string? Rows { get; init; }
     }
 
     /// <summary>
@@ -994,6 +1019,12 @@ public sealed partial class CargoReader
     }
 
     /// <summary>Whether the Cargo database holds <paramref name="table"/> yet.</summary>
+    private async Task<bool> ColumnExistsAsync(MySqlConnection conn, MySqlTransaction? tx, string table, string column,
+        CancellationToken ct) =>
+        await conn.ExecuteScalarAsync<long>(new CommandDefinition(
+            "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = @schema AND table_name = @table AND column_name = @column",
+            new { schema = _config.CargoDatabase, table, column }, tx, cancellationToken: ct)) > 0;
+
     private async Task<bool> TableExistsAsync(MySqlConnection conn, MySqlTransaction? tx, string table, CancellationToken ct) =>
         await conn.ExecuteScalarAsync<long>(new CommandDefinition(
             "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = @schema AND table_name = @table",

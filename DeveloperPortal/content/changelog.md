@@ -19,6 +19,31 @@ When we add a field, a record with an edit waiting to settle keeps its old
 shape in the settled view until that edit settles, up to seven days later.
 [Latest and settled](/docs/views/) explains why.
 
+## 1.0.0-beta.26 - 2026-11-29
+
+### Added
+
+- `coaster.layout` on an attraction: the named track layout the coaster
+  follows, such as `figure_eight`, `wacky_worm` or `single_helix_middle`.
+  About 1,000 coasters have one. It's absent when the article doesn't name a
+  layout, which is most coasters. `/v1/vocabularies` lists every value under
+  `layout`, with its label. We'll add values over time, so expect ones you
+  haven't seen.
+
+### Changed
+
+- `coaster.elements` now lists every line of the article's element list, in
+  order. Before, each element appeared once, so a coaster with two dive loops
+  showed one, and a line such as "Vertical chain lift hill" showed only as
+  `Chain lift`. Each entry now has `text`, the line as the article shows it.
+  `id` and `name` still give the element's page, from the line's first link.
+  They're absent when the line links no element, and `id` is absent when the
+  page hasn't been written yet. On a coaster with two tracks listed side by
+  side, `track` says which one, 1 or 2.
+
+  If you count elements, count distinct `name` values to get the old number.
+  If you show them, use `text`.
+
 ## 1.0.0-beta.25 - 2026-11-28
 
 ### Added

@@ -48,6 +48,8 @@ public static class VocabularyDocument
         {
             ["coaster"] = "support_material", [Product] = ProductMapper.OfferedParams["support_material"],
         }),
+        // Coasters only: 5 product pages fill |layout= (2026-11-29).
+        ["layout"] = new(new Dictionary<string, string> { ["coaster"] = "layout" }),
         ["classes"] = new(new Dictionary<string, string>
         {
             ["water_slide"] = "class1", [Product] = ProductMapper.OfferedParams["classes"],

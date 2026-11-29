@@ -105,8 +105,14 @@ public sealed record CoasterDetail
     public string? Propulsion { get; init; }
     public string? TrackMaterial { get; init; }
     public string? SupportMaterial { get; init; }
+
+    /// <summary>The named track layout the coaster follows, as a slug of the infobox's allowed list.</summary>
+    public string? Layout { get; init; }
+
     public IReadOnlyList<Ref>? TrainManufacturers { get; init; }
-    public IReadOnlyList<Ref>? Elements { get; init; }
+
+    /// <summary>Each bullet of the article's element box, in order, repeats kept.</summary>
+    public IReadOnlyList<CoasterElement>? Elements { get; init; }
 
     /// <summary>Each track's own figures, on a coaster with two or more; the record's stats take each figure's largest.</summary>
     public IReadOnlyList<CoasterTrack>? Tracks { get; init; }
@@ -115,9 +121,16 @@ public sealed record CoasterDetail
     public IReadOnlyList<TrainLayout>? Trains { get; init; }
 
     [JsonIgnore]
-    public bool IsEmpty => Propulsion == null && TrackMaterial == null && SupportMaterial == null && TrainManufacturers == null
-                           && Elements == null && Tracks == null && Trains == null;
+    public bool IsEmpty => Propulsion == null && TrackMaterial == null && SupportMaterial == null && Layout == null
+                           && TrainManufacturers == null && Elements == null && Tracks == null && Trains == null;
 }
+
+/// <summary>
+/// One bullet of the element box (openapi CoasterElement): its words, the
+/// element its first link names (Id null for a red link; both absent with no
+/// link), and on a twin-track box which track.
+/// </summary>
+public sealed record CoasterElement(string Text, int? Id, string? Name, int? Track);
 
 /// <summary>
 /// One train layout (openapi TrainLayout), as {{trains}} records it. Count is

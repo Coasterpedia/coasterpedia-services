@@ -57,6 +57,11 @@ public class GoldenBatchTests
             // As written; live 2026-10-24.
             Cost = "$20,000,000 USD",
             Elements = ["Chain lift", "Pre-Drop", "Vertical loop", "Zero-g roll", "Helix", "Corkscrew (element)"],
+            // Live 2026-11-29, as Module:ElementBox stores Element_Rows: two loops and two corkscrews.
+            ElementRows = ElementBullet.Parse(
+                "0\tChain lift\tChain lift hill\n0\tPre-Drop\tPre-Drop\n0\tVertical loop\t88 foot tall vertical loop\n" +
+                "0\tZero-g roll\tZero-g roll\n0\tVertical loop\t77 foot tall vertical loop\n0\tHelix\tHelix\n" +
+                "0\tCorkscrew (element)\tCorkscrew\n0\tCorkscrew (element)\tCorkscrew"),
             Stats = new StatsRow
             {
                 Units = "imperial", Height = 105, HeightMetric = 32.003998975872, Drop = 84.5, DropMetric = 25.755599175821,
@@ -105,6 +110,11 @@ public class GoldenBatchTests
             // Travelling with its showman as Owner; two restraints on one car; two past stints, newest first.
             LocationKind = "travelling", OnLoan = false, Park = "Travelling", Owner = "Hans Meier", Location = "Travelling",
             Restraints = "Lap-bars#Hip", Propulsion = "roller", TrackMaterial = "Steel", SupportMaterial = "Steel",
+            // A named layout, typed in lower case as some articles do.
+            Layout = "double figure eight",
+            // Invented: a twin box, with a bullet that has no link.
+            Elements = ["Chain lift", "Hill"],
+            ElementRows = ElementBullet.Parse("1\tChain lift\tChain lift hill\n1\t\tBridge over the river\n2\tChain lift\tChain lift hill\n2\tHill\tHill"),
             OpenedEdtf = "[..2011]", OpenedLatest = "2011-12-31",
             // Twin by name: two tracks, each with its own figures (Coaster_Tracks).
             TrackRows =

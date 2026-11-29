@@ -194,6 +194,7 @@
           "track_material": "steel",
           "elements": [
             {
+              "text": "Chain lift",
               "id": 2915,
               "name": "Chain lift"
             }
@@ -425,26 +426,42 @@
           "track_material": "steel",
           "elements": [
             {
+              "text": "Chain lift hill",
               "id": 2915,
               "name": "Chain lift"
             },
             {
+              "text": "Pre-Drop",
               "id": 2768,
               "name": "Pre-Drop"
             },
             {
+              "text": "88 foot tall vertical loop",
               "id": 1942,
               "name": "Vertical loop"
             },
             {
+              "text": "Zero-g roll",
               "id": 3688,
               "name": "Zero-g roll"
             },
             {
+              "text": "77 foot tall vertical loop",
+              "id": 1942,
+              "name": "Vertical loop"
+            },
+            {
+              "text": "Helix",
               "id": 7038,
               "name": "Helix"
             },
             {
+              "text": "Corkscrew",
+              "id": 6745,
+              "name": "Corkscrew (element)"
+            },
+            {
+              "text": "Corkscrew",
               "id": 6745,
               "name": "Corkscrew (element)"
             }
@@ -674,18 +691,22 @@
           ],
           "elements": [
             {
+              "text": "Chain lift",
               "id": 2915,
               "name": "Chain lift"
             },
             {
+              "text": "Hill",
               "id": 14980,
               "name": "Hill"
             },
             {
+              "text": "Double-up",
               "id": 49301,
               "name": "Double-up"
             },
             {
+              "text": "Block brake",
               "id": 9282,
               "name": "Block brake"
             }
@@ -827,6 +848,31 @@
           "propulsion": "roller",
           "track_material": "steel",
           "support_material": "steel",
+          "layout": "double_figure_eight",
+          "elements": [
+            {
+              "text": "Chain lift hill",
+              "id": 2915,
+              "name": "Chain lift",
+              "track": 1
+            },
+            {
+              "text": "Bridge over the river",
+              "track": 1
+            },
+            {
+              "text": "Chain lift hill",
+              "id": 2915,
+              "name": "Chain lift",
+              "track": 2
+            },
+            {
+              "text": "Hill",
+              "id": 14980,
+              "name": "Hill",
+              "track": 2
+            }
+          ],
           "tracks": [
             {
               "index": 1,
@@ -1782,6 +1828,162 @@
       {
         "value": "other",
         "label": "Other",
+        "applies_to": [
+          "coaster"
+        ]
+      }
+    ],
+    "layout": [
+      {
+        "value": "accelerator",
+        "label": "Accelerator",
+        "applies_to": [
+          "coaster"
+        ]
+      },
+      {
+        "value": "boomerang",
+        "label": "Boomerang",
+        "applies_to": [
+          "coaster"
+        ]
+      },
+      {
+        "value": "cyclone",
+        "label": "Cyclone",
+        "applies_to": [
+          "coaster"
+        ]
+      },
+      {
+        "value": "double_figure_eight",
+        "label": "Double Figure Eight",
+        "applies_to": [
+          "coaster"
+        ]
+      },
+      {
+        "value": "double_loop_and_corkscrew",
+        "label": "Double Loop and Corkscrew",
+        "applies_to": [
+          "coaster"
+        ]
+      },
+      {
+        "value": "double_out_and_back",
+        "label": "Double Out and Back",
+        "applies_to": [
+          "coaster"
+        ]
+      },
+      {
+        "value": "figure_eight",
+        "label": "Figure Eight",
+        "applies_to": [
+          "coaster"
+        ]
+      },
+      {
+        "value": "l_shaped_out_and_back",
+        "label": "L-Shaped Out and Back",
+        "applies_to": [
+          "coaster"
+        ]
+      },
+      {
+        "value": "looping_zyklon",
+        "label": "Looping Zyklon",
+        "applies_to": [
+          "coaster"
+        ]
+      },
+      {
+        "value": "out_and_back",
+        "label": "Out and Back",
+        "applies_to": [
+          "coaster"
+        ]
+      },
+      {
+        "value": "oval",
+        "label": "Oval",
+        "applies_to": [
+          "coaster"
+        ]
+      },
+      {
+        "value": "shuttle_loop",
+        "label": "Shuttle Loop",
+        "applies_to": [
+          "coaster"
+        ]
+      },
+      {
+        "value": "single_helix_back",
+        "label": "Single Helix Back",
+        "applies_to": [
+          "coaster"
+        ]
+      },
+      {
+        "value": "single_helix_left",
+        "label": "Single Helix Left",
+        "applies_to": [
+          "coaster"
+        ]
+      },
+      {
+        "value": "single_helix_middle",
+        "label": "Single Helix Middle",
+        "applies_to": [
+          "coaster"
+        ]
+      },
+      {
+        "value": "single_helix_right",
+        "label": "Single Helix Right",
+        "applies_to": [
+          "coaster"
+        ]
+      },
+      {
+        "value": "skyloop",
+        "label": "SkyLoop",
+        "applies_to": [
+          "coaster"
+        ]
+      },
+      {
+        "value": "triangle",
+        "label": "Triangle",
+        "applies_to": [
+          "coaster"
+        ]
+      },
+      {
+        "value": "triple_out_and_back",
+        "label": "Triple Out and Back",
+        "applies_to": [
+          "coaster"
+        ]
+      },
+      {
+        "value": "u_shuttle",
+        "label": "U-Shuttle",
+        "applies_to": [
+          "coaster"
+        ]
+      },
+      {
+        "value": "wacky_worm",
+        "label": "Wacky Worm",
+        "applies_to": [
+          "coaster"
+        ]
+      },
+      {
+        "value": "zyklon_40m",
+        "label": "Zyklon 40m",
         "applies_to": [
           "coaster"
         ]

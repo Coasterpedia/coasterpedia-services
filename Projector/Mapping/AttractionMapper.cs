@@ -11,6 +11,29 @@ namespace CoasterpediaServices.Projector.Mapping;
 /// </summary>
 public static partial class AttractionMapper
 {
+    /// <summary>
+    /// Every bullet, from Element_Rows. A page not yet re-stored with that
+    /// column falls back to the distinct Element list, each title its own text.
+    /// </summary>
+    private static List<CoasterElement> Elements(AttractionRow r, IReadOnlyDictionary<string, int> resolved)
+    {
+        int? Id(string? title) => title != null && resolved.TryGetValue(title, out var id) ? id : null;
+
+        if (r.ElementRows.Count > 0)
+        {
+            return r.ElementRows
+                .Select(e => (Bullet: e, Title: Wikitext.NormaliseTitle(e.Element ?? "")))
+                .Select(e => new CoasterElement(e.Bullet.Text, Id(e.Title), e.Title, e.Bullet.Track > 0 ? e.Bullet.Track : null))
+                .ToList();
+        }
+
+        return r.Elements
+            .Select(Wikitext.NormaliseTitle)
+            .OfType<string>()
+            .Select(title => new CoasterElement(title, Id(title), title, null))
+            .ToList();
+    }
+
     /// <summary>Every link target the rows cite, for one batched resolve.</summary>
     public static IEnumerable<string> LinkTargets(IEnumerable<AttractionRow> rows) =>
         rows.SelectMany(r => Wikitext.Refs(r.Manufacturer)
@@ -20,7 +43,8 @@ public static partial class AttractionMapper
                 .Select(x => x.Target)
                 .Concat(LocationMapper.LinkTargets(r.Park, r.Owner))
                 .Concat(r.PastLocations.SelectMany(p => LocationMapper.LinkTargets(p.Park, p.Owner)))
-                .Concat(r.Elements.Select(Wikitext.NormaliseTitle)))
+                .Concat(r.Elements.Select(Wikitext.NormaliseTitle))
+                .Concat(r.ElementRows.Select(e => Wikitext.NormaliseTitle(e.Element ?? ""))))
             .OfType<string>();
 
     /// <param name="productIds">Every product page's ID: a product link to any other page is reported.</param>
@@ -230,17 +254,13 @@ public static partial class AttractionMapper
             return null;
         }
 
-        // A Page list: titles, not links, in layout order with repeats kept.
-        var elements = r.Elements
-            .Select(Wikitext.NormaliseTitle)
-            .OfType<string>()
-            .Select(title => new Ref(resolved.TryGetValue(title, out var id) ? id : null, title))
-            .ToList();
+        var elements = Elements(r, resolved);
         var detail = new CoasterDetail
         {
             Propulsion = FieldMapper.Choice(r.PageId, "coaster.propulsion", r.Type, "class", r.Propulsion, vocab, issues),
             TrackMaterial = FieldMapper.Choice(r.PageId, "coaster.track_material", r.Type, "track_material", r.TrackMaterial, vocab, issues),
             SupportMaterial = FieldMapper.Choice(r.PageId, "coaster.support_material", r.Type, "support_material", r.SupportMaterial, vocab, issues),
+            Layout = FieldMapper.Choice(r.PageId, "coaster.layout", r.Type, "layout", r.Layout, vocab, issues),
             TrainManufacturers = FieldMapper.Refs(r.PageId, "coaster.train_manufacturers", r.TrainManufacturer, resolved, issues),
             Elements = elements.Count == 0 ? null : elements,
             Tracks = Tracks(r, issues),

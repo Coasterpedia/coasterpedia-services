@@ -183,7 +183,7 @@ describe('the Projector product batch', () => {
 	it('counts products in /v1/meta, per view', async () => {
 		const latest = await (await exports.default.fetch(new Request(`${BASE}/v1/meta?view=latest`))).json<any>();
 		expect(latest.counts).toEqual({ attractions: 7, parks: 0, manufacturers: 7, products: 8, park_companies: 0 });
-		expect(latest.schema_version).toBe('1.0.0-beta.25');
+		expect(latest.schema_version).toBe('1.0.0-beta.26');
 		const settled = await (await exports.default.fetch(new Request(`${BASE}/v1/meta`))).json<any>();
 		expect(settled.counts.products).toBe(7);
 	});
@@ -209,7 +209,8 @@ describe('the Projector product batch', () => {
 		// Multi is offered by the slide infobox only.
 		expect(body.data.classes.map((c: any) => c.value)).toEqual(['body', 'mat', 'tube', 'sled', 'multi']);
 		expect(Object.keys(body.data)).toEqual(['type', 'status', 'restraints', 'propulsion', 'track_material', 'support_material',
-			'classes', 'environment', 'containment', 'exit', 'slide_material']);
+			'layout', 'classes', 'environment', 'containment', 'exit', 'slide_material']);
+		expect(body.data.layout.find((l: any) => l.value === 'figure_eight')).toEqual({ value: 'figure_eight', label: 'Figure Eight', applies_to: ['coaster'] });
 	});
 
 	it('promotes a product, and its manufacturer links follow it into the settled view', async () => {
