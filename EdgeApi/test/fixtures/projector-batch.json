@@ -448,6 +448,16 @@
               "id": 6745,
               "name": "Corkscrew (element)"
             }
+          ],
+          "trains": [
+            {
+              "index": 1,
+              "vehicle": "train",
+              "count": 2,
+              "cars_per_train": 8,
+              "riders_per_row": 4,
+              "rows_per_car": 1
+            }
           ]
         },
         "revision": 402,
@@ -861,6 +871,23 @@
                   }
                 }
               }
+            }
+          ],
+          "trains": [
+            {
+              "index": 1,
+              "vehicle": "train",
+              "cars_per_train": 11,
+              "riders_per_row": 2,
+              "rows_per_car": 1,
+              "front_car_rows": 0
+            },
+            {
+              "index": 2,
+              "vehicle": "car",
+              "count": 12,
+              "riders_per_row": 2,
+              "rows_per_car": 2
             }
           ]
         },

@@ -111,10 +111,28 @@ public sealed record CoasterDetail
     /// <summary>Each track's own figures, on a coaster with two or more; the record's stats take each figure's largest.</summary>
     public IReadOnlyList<CoasterTrack>? Tracks { get; init; }
 
+    /// <summary>Each {{trains}} layout in the article, in page order.</summary>
+    public IReadOnlyList<TrainLayout>? Trains { get; init; }
+
     [JsonIgnore]
     public bool IsEmpty => Propulsion == null && TrackMaterial == null && SupportMaterial == null && TrainManufacturers == null
-                           && Elements == null && Tracks == null;
+                           && Elements == null && Tracks == null && Trains == null;
 }
+
+/// <summary>
+/// One train layout (openapi TrainLayout), as {{trains}} records it. Count is
+/// the number of trains, or of cars when the coaster runs single cars; a field
+/// the article leaves out is absent. A front or back car of 0 rows seats no one.
+/// </summary>
+public sealed record TrainLayout(
+    int Index,
+    string? Vehicle,
+    int? Count,
+    int? CarsPerTrain,
+    int? RidersPerRow,
+    int? RowsPerCar,
+    int? FrontCarRows,
+    int? BackCarRows);
 
 /// <summary>
 /// One track (openapi CoasterTrack): numbered as the infobox numbers it, named

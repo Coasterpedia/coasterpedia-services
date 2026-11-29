@@ -146,6 +146,26 @@ public sealed record AttractionRow
 
     /// <summary>Coaster_Tracks rows, by Ordering: only a multitrack coaster with two or more tracks has any.</summary>
     public IReadOnlyList<TrackRow> TrackRows { get; init; } = [];
+
+    /// <summary>Trains rows, one per {{trains}} call in the article body, by Ordering.</summary>
+    public IReadOnlyList<TrainRow> TrainRows { get; init; } = [];
+}
+
+/// <summary>
+/// One {{trains}} call (Module:Trains). For single cars (Vehicle "car")
+/// Vehicle_Count is the number of cars and Cars_Per_Train is empty.
+/// </summary>
+public sealed record TrainRow
+{
+    public required int PageId { get; init; }
+    public int? Ordering { get; init; }
+    public string? Vehicle { get; init; }
+    public int? VehicleCount { get; init; }
+    public int? CarsPerTrain { get; init; }
+    public int? RidersPerRow { get; init; }
+    public int? RowsPerCar { get; init; }
+    public int? FrontCarRows { get; init; }
+    public int? BackCarRows { get; init; }
 }
 
 /// <summary>One track of a multitrack coaster, with its own figures in the columns Roller_Coasters uses.</summary>
@@ -638,6 +658,8 @@ public sealed partial class CargoReader
         var tracks = new List<TrackRow>();
         // Until the wiki creates Coaster_Tracks, a query naming it would fail every pass.
         var hasTracks = await TableExistsAsync(conn, tx, "Coaster_Tracks", ct);
+        var trains = new List<TrainRow>();
+        var hasTrains = await TableExistsAsync(conn, tx, "Trains", ct);
         foreach (var ids in Chunks(pageIds))
         {
             past.AddRange(await QueryAsync<PastLocationRow>(conn, tx, $"""
@@ -682,6 +704,17 @@ public sealed partial class CargoReader
                     ORDER BY t._pageID, t.Ordering, t._ID
                     """, new { ids }, ct, (row, stats) => row with { Stats = stats }));
             }
+            if (hasTrains)
+            {
+                trains.AddRange(await QueryAsync<TrainRow>(conn, tx, $"""
+                    SELECT t._pageID AS PageId, t.Ordering, t.Vehicle, t.Vehicle_Count AS VehicleCount,
+                           t.Cars_Per_Train AS CarsPerTrain, t.Riders_Per_Row AS RidersPerRow, t.Rows_Per_Car AS RowsPerCar,
+                           t.Front_Car_Rows AS FrontCarRows, t.Back_Car_Rows AS BackCarRows
+                    FROM {Cargo("Trains")} t
+                    WHERE t._pageNamespace = 0 {PageFilter("t._pageID", ids)}
+                    ORDER BY t._pageID, t.Ordering, t._ID
+                    """, new { ids }, ct));
+            }
         }
 
         var pastByPage = past.ToLookup(r => r.PageId);
@@ -690,6 +723,7 @@ public sealed partial class CargoReader
         var componentsByPage = components.ToLookup(r => r.PageId);
         var namesByPage = names.ToLookup(r => r.PageId);
         var tracksByPage = tracks.ToLookup(r => r.PageId);
+        var trainsByPage = trains.ToLookup(r => r.PageId);
 
         foreach (var (type, table) in AttractionTables)
         {
@@ -733,6 +767,7 @@ public sealed partial class CargoReader
                     Components = [.. componentsByPage[r.PageId]],
                     Names = [.. namesByPage[r.PageId]],
                     TrackRows = [.. tracksByPage[r.PageId]],
+                    TrainRows = [.. trainsByPage[r.PageId]],
                 }));
             }
         }

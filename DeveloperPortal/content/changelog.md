@@ -19,6 +19,24 @@ When we add a field, a record with an edit waiting to settle keeps its old
 shape in the settled view until that edit settles, up to seven days later.
 [Latest and settled](/docs/views/) explains why.
 
+## 1.0.0-beta.25 - 2026-11-28
+
+### Added
+
+- `coaster.trains` on an attraction: how its trains or cars are laid out,
+  as the article describes them. Each entry has `index` and, when the
+  article gives them, `vehicle` (`train` or `car`), `count`,
+  `cars_per_train`, `riders_per_row`, `rows_per_car`, `front_car_rows` and
+  `back_car_rows`. When `vehicle` is `car`, `count` is the number of single
+  cars and there's no `cars_per_train`. A `front_car_rows` of 0 means the
+  front car carries no riders, such as a locomotive. About 2,500 coasters
+  have one. A few articles describe more than one layout, such as the
+  original trains and their replacements. Those list each layout in the
+  article's order, and nothing says which is current.
+
+  We don't add up the riders for you. `stats.riders_per_train` is recorded
+  separately, and on about 1 coaster in 25 it disagrees with the layout.
+
 ## 1.0.0-beta.24 - 2026-10-24
 
 ### Added

@@ -244,8 +244,33 @@ public static partial class AttractionMapper
             TrainManufacturers = FieldMapper.Refs(r.PageId, "coaster.train_manufacturers", r.TrainManufacturer, resolved, issues),
             Elements = elements.Count == 0 ? null : elements,
             Tracks = Tracks(r, issues),
+            Trains = Trains(r, issues),
         };
         return detail.IsEmpty ? null : detail;
+    }
+
+    /// <summary>
+    /// Trains, one per {{trains}} call, in page order. Module:Trains stores
+    /// only calls that render without an error, so the values are published as
+    /// stored. A page with two layouts (original and later trains, say) lists
+    /// both; nothing on the row says which is current.
+    /// </summary>
+    private static List<TrainLayout>? Trains(AttractionRow r, List<DataIssue> issues)
+    {
+        var layouts = new List<TrainLayout>();
+        foreach (var t in r.TrainRows.OrderBy(t => t.Ordering))
+        {
+            if (t.Ordering is not { } index)
+            {
+                issues.Add(new DataIssue(r.PageId, "coaster.trains", t.Vehicle ?? "", "a train layout with no Ordering"));
+                continue;
+            }
+
+            layouts.Add(new TrainLayout(index, Text(t.Vehicle), t.VehicleCount, t.CarsPerTrain, t.RidersPerRow,
+                t.RowsPerCar, t.FrontCarRows, t.BackCarRows));
+        }
+
+        return layouts.Count == 0 ? null : layouts;
     }
 
     /// <summary>

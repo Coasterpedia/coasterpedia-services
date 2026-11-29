@@ -1693,6 +1693,57 @@ components:
           items:
             $ref: "#/components/schemas/CoasterTrack"
           description: A coaster with two or more tracks that have their own figures, such as a duelling coaster, lists each track here, numbered as the article numbers them. The record's stats give each figure's largest across the tracks, so its height and its speed can come from different tracks. Absent for a single track, whose figures are the record's stats. A coaster with identical tracks records only stats.tracks.
+        trains:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrainLayout"
+          description: How the coaster's trains or cars are laid out, as the article describes them. Usually one entry. An article that describes more than one layout, such as the original trains and their replacements, lists each in the order it gives them, and nothing says which is current. Absent when the article doesn't describe its trains. stats.riders_per_train is recorded separately and can disagree.
+    TrainLayout:
+      type: object
+      required:
+        - index
+      properties:
+        index:
+          type: integer
+          description: The layout's place in the article, from 1
+        vehicle:
+          type:
+            - string
+            - "null"
+          description: train for cars joined into trains, car for single cars
+          x-known-values:
+            - train
+            - car
+        count:
+          type:
+            - integer
+            - "null"
+          description: How many trains run, or how many cars when vehicle is car
+        cars_per_train:
+          type:
+            - integer
+            - "null"
+          description: Cars in each train. Absent for single cars
+        riders_per_row:
+          type:
+            - integer
+            - "null"
+          description: Riders side by side in each row. 1 means riders sit one behind another
+        rows_per_car:
+          type:
+            - integer
+            - "null"
+          description: Rows in each car, except where front_car_rows or back_car_rows say otherwise
+        front_car_rows:
+          type:
+            - integer
+            - "null"
+          description: Rows in the front car, when it differs from the others. 0 means the front car carries no riders, such as a locomotive
+        back_car_rows:
+          type:
+            - integer
+            - "null"
+          description: Rows in the back car, when it differs from the others
     CoasterTrack:
       type: object
       required:

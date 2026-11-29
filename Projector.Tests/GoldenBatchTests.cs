@@ -63,6 +63,11 @@ public class GoldenBatchTests
                 Length = 2700, LengthMetric = 822.95997366528, Speed = 50, SpeedMetric = 80.467224894628,
                 TrackInversions = 5, Angle = 59, GForce = 4, Duration = "2:00", RidersHour = "1400", RidersTrain = 32, Tracks = 1,
             },
+            // Live 2026-11-28: one {{trains}} layout.
+            TrainRows =
+            [
+                new TrainRow { PageId = 165, Ordering = 1, Vehicle = "train", VehicleCount = 2, CarsPerTrain = 8, RidersPerRow = 4, RowsPerCar = 1 },
+            ],
         },
         new()
         {
@@ -106,6 +111,12 @@ public class GoldenBatchTests
             [
                 new TrackRow { PageId = 9101, Ordering = 1, Name = "Red", Stats = new StatsRow { Units = "metric", Length = 410, LengthMetric = 410, Speed = 60, SpeedMetric = 60 } },
                 new TrackRow { PageId = 9101, Ordering = 2, Name = "Blue", Stats = new StatsRow { Units = "metric", Length = 395, LengthMetric = 395, Speed = 62, SpeedMetric = 62 } },
+            ],
+            // Invented: an earlier train behind a seatless locomotive, with its count unknown, then single cars.
+            TrainRows =
+            [
+                new TrainRow { PageId = 9101, Ordering = 1, Vehicle = "train", CarsPerTrain = 11, RidersPerRow = 2, RowsPerCar = 1, FrontCarRows = 0 },
+                new TrainRow { PageId = 9101, Ordering = 2, Vehicle = "car", VehicleCount = 12, RidersPerRow = 2, RowsPerCar = 2 },
             ],
             PastLocations =
             [

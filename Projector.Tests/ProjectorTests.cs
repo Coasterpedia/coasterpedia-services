@@ -156,6 +156,41 @@ public class ProjectorTests
     }
 
     [Fact]
+    public void Each_trains_layout_is_listed_in_page_order_with_zero_kept()
+    {
+        // Son of Beast's two layouts, stored out of order, plus a seatless locomotive and single cars.
+        var issues = new List<DataIssue>();
+        var row = Row() with
+        {
+            TrainRows =
+            [
+                new TrainRow { PageId = 171, Ordering = 2, Vehicle = "train", VehicleCount = 2, CarsPerTrain = 6, RidersPerRow = 2, RowsPerCar = 2 },
+                new TrainRow { PageId = 171, Ordering = 1, Vehicle = "train", VehicleCount = 2, CarsPerTrain = 6, RidersPerRow = 2, RowsPerCar = 3, FrontCarRows = 0 },
+                new TrainRow { PageId = 171, Ordering = 3, Vehicle = "car", VehicleCount = 7, RidersPerRow = 2, RowsPerCar = 2 },
+                new TrainRow { PageId = 171, Vehicle = "car" },
+            ],
+        };
+        var trains = Map(row, issues).Coaster!.Trains!;
+
+        Assert.Equal([1, 2, 3], trains.Select(t => t.Index));
+        Assert.Equal(3, trains[0].RowsPerCar);
+        Assert.Equal(0, trains[0].FrontCarRows);
+        Assert.Null(trains[2].CarsPerTrain);
+        Assert.Equal(7, trains[2].Count);
+        // A row with no Ordering is reported and left out.
+        Assert.Equal("coaster.trains", Assert.Single(issues).Field);
+
+        var json = Wire.Upsert(Map(row), 1, DateTimeOffset.UnixEpoch)["record"]!["coaster"]!["trains"]!;
+        Assert.Equal("""{"index":1,"vehicle":"train","count":2,"cars_per_train":6,"riders_per_row":2,"rows_per_car":3,"front_car_rows":0}""",
+            json[0]!.ToJsonString());
+        Assert.False(json[2]!.AsObject().ContainsKey("cars_per_train"));
+
+        // No {{trains}}, no list; and a ride never carries one.
+        Assert.Null(Map(Row()).Coaster?.Trains);
+        Assert.Null(Map(Row("ride") with { TrainRows = row.TrainRows }).Coaster);
+    }
+
+    [Fact]
     public void A_park_link_keeps_its_id_only_when_the_page_is_a_park()
     {
         // Oktoberfest (13428) is an event page, not a park record.

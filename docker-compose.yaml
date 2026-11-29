@@ -2,6 +2,12 @@ services:
   coasterpedia-services:
     image: ghcr.io/coasterpedia/coasterpedia-services/services@${SERVICES_IMAGE}
     restart: always
+    # A lost upstream DNS packet stalled outside calls (Flickr, Wayback) for the
+    # resolver's default 5 s before it retried. Docker answers container names
+    # itself, so internal calls never saw it.
+    dns_opt:
+      - timeout:1
+      - attempts:3
     networks:
       - coasterpedia_web
       # The Projector reads Cargo directly, as the read-only api_projector user.
