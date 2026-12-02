@@ -42,6 +42,14 @@ public static class ArgumentUtilities
         template.Arguments.Add(CreateArgument(key, value));
     }
 
+    public static void RemoveArgument(Template template, string key)
+    {
+        foreach (var argument in template.Arguments.Where(x => x.Name?.ToString().Trim().ToLower() == key).ToList())
+        {
+            template.Arguments.Remove(argument);
+        }
+    }
+
     private static WikitextDocument CreateDocument(string property)
     {
         var name = new WikitextDocument();

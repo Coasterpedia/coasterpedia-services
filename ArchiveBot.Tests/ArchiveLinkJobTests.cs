@@ -158,7 +158,7 @@ public class ArchiveLinkJobTests
 
         Assert.Empty(_h.Archive.Saved);
         Assert.DoesNotContain("archive-url", output);
-        Assert.Contains("url-status=live", output);
+        Assert.DoesNotContain("url-status", output);
     }
 
     [Fact]
@@ -295,6 +295,64 @@ public class ArchiveLinkJobTests
         Assert.Equal(["https://www.facebook.com/park/posts/1"], _h.Archive.Saved);
     }
 
+    // The status of a link. The citation template reads |url-status= only beside |archive-url=, and flags the
+    // page when it stands alone (Fun House (Ramona Park), Nov 2026), so without an archive {{Dead link}} says it.
+
+    [Fact]
+    public async Task A_live_link_that_could_not_be_archived_gets_no_status()
+    {
+        _h.Sites.Answer("https://www.loc.gov/resource/a/", HttpStatusCode.OK);
+        _h.Archive.Failing("www.loc.gov");
+
+        var output = await _h.Rewrite("A.<ref>{{cite web|url=https://www.loc.gov/resource/a/|title=A}}</ref>");
+
+        Assert.Equal("A.<ref>{{cite web|url=https://www.loc.gov/resource/a/|title=A}}</ref>", output);
+    }
+
+    [Fact]
+    public async Task An_unknown_link_without_an_archive_gets_no_status()
+    {
+        _h.Sites.Answer("https://blocked.example/a", HttpStatusCode.Forbidden);
+        _h.Archive.Failing("blocked.example");
+
+        var output = await _h.Rewrite("A.<ref>{{cite web|url=https://blocked.example/a|title=A}}</ref>");
+
+        Assert.DoesNotContain("url-status", output);
+    }
+
+    [Fact]
+    public async Task An_unknown_link_with_an_archive_is_called_live()
+    {
+        _h.Sites.Answer("https://blocked.example/a", HttpStatusCode.Forbidden);
+        _h.Wayback.Captured("https://blocked.example/a", "20250101000000");
+
+        var output = await _h.Rewrite("A.<ref>{{cite web|url=https://blocked.example/a|title=A}}</ref>");
+
+        Assert.Contains("archive-url=https://web.archive.org/web/20250101000000/https://blocked.example/a", output);
+        Assert.Contains("url-status=live", output);
+    }
+
+    [Fact]
+    public async Task A_status_without_an_archive_that_still_holds_is_left_alone()
+    {
+        // Clearing these from every page is its own decision, not something a run does on the way past.
+        _h.Sites.Answer("https://excluded.example/a", HttpStatusCode.OK);
+        _h.Wayback.Excluded("https://excluded.example/a");
+        const string page = "A.<ref>{{cite web|url=https://excluded.example/a|title=A|url-status=live}}</ref>";
+
+        Assert.Equal(page, await _h.Rewrite(page));
+    }
+
+    [Fact]
+    public async Task A_status_without_an_archive_comes_off_when_the_link_dies()
+    {
+        _h.Sites.Answer("https://dead.example/gone", HttpStatusCode.NotFound);
+
+        var output = await RewriteOnDays("A.<ref>{{cite web|url=https://dead.example/gone|title=A|url-status=live}}</ref>", 3);
+
+        Assert.Equal("A.<ref>{{cite web|url=https://dead.example/gone|title=A}}{{Dead link}}</ref>", output);
+    }
+
     // Live and dead, over time
 
     [Fact]
@@ -309,7 +367,7 @@ public class ArchiveLinkJobTests
 
         _h.Time.Advance(Recheck);
         var afterThree = await _h.Rewrite(afterTwo);
-        Assert.Contains("url-status=dead}}{{Dead link}}</ref>", afterThree);
+        Assert.Contains("|title=A}}{{Dead link}}</ref>", afterThree);
     }
 
     [Fact]
@@ -360,6 +418,18 @@ public class ArchiveLinkJobTests
     }
 
     [Fact]
+    public async Task A_dead_link_back_without_an_archive_loses_its_status()
+    {
+        _h.Sites.Answer("https://excluded.example/x", HttpStatusCode.OK);
+        _h.Wayback.Excluded("https://excluded.example/x");
+        await _h.Links.Save("https://excluded.example/x", new LinkState(LinkHealth.Dead, 3, _h.Time.Now.AddDays(-3), null));
+
+        var output = await _h.Rewrite("A.<ref>{{cite web|url=https://excluded.example/x|title=A|url-status=dead}}{{Dead link}}</ref>");
+
+        Assert.Equal("A.<ref>{{cite web|url=https://excluded.example/x|title=A}}</ref>", output);
+    }
+
+    [Fact]
     public async Task A_link_already_marked_dead_stays_marked_until_the_checks_decide()
     {
         // What the one-check version left behind. One more failure must not undo it, and nor may an unknown.
@@ -376,7 +446,7 @@ public class ArchiveLinkJobTests
 
         Assert.Empty(_h.Sites.Requests);
         Assert.Empty(_h.Archive.Saved);
-        Assert.Contains("url-status=dead}}{{Dead link}}", output);
+        Assert.Contains("|title=A}}{{Dead link}}", output);
     }
 
     [Fact]

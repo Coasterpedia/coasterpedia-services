@@ -249,26 +249,40 @@ public partial class ArchiveLinkJob
                 }
             }
 
+            string? newStatus = null;
             if (statusOverride != null && (urlStatus == null || !urlStatus.Equals(statusOverride, StringComparison.CurrentCultureIgnoreCase)))
             {
                 _logger.LogInformation("URL status is manually overwritten, updating to {siteConfig}", statusOverride);
-                UpdateArgument(citationTemplate, "url-status", statusOverride.ToLower());
+                newStatus = statusOverride.ToLower();
             }
             // A dying link has failed, so it isn't called live while the checks decide.
             else if (link?.Health == LinkHealth.Unknown && urlStatus == null)
             {
                 _logger.LogInformation("URL status is unknown, updating to live");
-                UpdateArgument(citationTemplate, "url-status", "live");
+                newStatus = "live";
             }
             else if (available == true && urlStatus != "live")
             {
                 _logger.LogInformation("Updating URL status to live");
-                UpdateArgument(citationTemplate, "url-status", "live");
+                newStatus = "live";
             }
             else if (available == false && urlStatus is null or "live")
             {
                 _logger.LogInformation("Updating URL status to dead");
-                UpdateArgument(citationTemplate, "url-status", "dead");
+                newStatus = "dead";
+            }
+
+            // |url-status= only means something beside |archive-url=; alone it flags the page (CS1 maint:
+            // url-status), so without an archive {{Dead link}} carries a dead link. One the bot would change
+            // comes off; one it wouldn't is left for the person who wrote it.
+            if (newStatus != null && hasArchive)
+            {
+                UpdateArgument(citationTemplate, "url-status", newStatus);
+            }
+            else if (newStatus != null && urlStatus != null)
+            {
+                _logger.LogInformation("No archive link, removing URL status");
+                RemoveArgument(citationTemplate, "url-status");
             }
 
             var newTemplate = citationTemplate.ToString();
