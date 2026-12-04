@@ -22,6 +22,8 @@ builder.Services.AddCommon(builder.Configuration);
 builder.Services.AddImageFetch(builder.Configuration);
 builder.Services.AddProjector(builder.Configuration);
 
+builder.Services.AddCloudflareAccess(builder.Configuration);
+
 builder.Services.AddProblemDetails();
 builder.Services.AddControllers()
     // ImageFetch's controller lives in a separate class library, so it needs to be added
@@ -63,7 +65,9 @@ var app = builder.Build();
 
 app.UseHangfireDashboard("/hangfire", new DashboardOptions
 {
-    Authorization = [new CloudflareAccessAuthorizationFilter()]
+    // Empty, or Hangfire's default local-requests-only filter would also apply.
+    Authorization = [],
+    AsyncAuthorization = [new CloudflareAccessAuthorizationFilter(app.Services.GetRequiredService<CloudflareAccessTokenValidator>())]
 });
 
 app.MapControllers();
