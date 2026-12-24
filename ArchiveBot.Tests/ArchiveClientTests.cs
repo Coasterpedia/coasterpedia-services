@@ -238,14 +238,17 @@ public class ArchiveClientTests
     [Fact]
     public async Task A_job_back_late_at_its_slot_waits_out_the_interval_after_the_last_save()
     {
+        // The clock is set by hand, so the job is never back a fraction early and handed its own slot again.
+        // FixedTime has no timers of its own, so the wait inside TakeTurn is still a real one.
         var interval = TimeSpan.FromMilliseconds(300);
+        var time = new FixedTime(DateTimeOffset.Parse("2026-10-30T20:00:00Z"));
         var client = new PacedArchiveClient(new FakeArchive(), NullLogger<PacedArchiveClient>.Instance, TimeSpan.Zero, interval,
-            TimeProvider.System);
+            time);
         Assert.Null(await client.TakeTurn("https://www.flickr.com/photos/a/1/"));
         var slot = (await client.TakeTurn("https://www.flickr.com/photos/a/2/"))!.Value;
 
-        // A citation saves on the host while the backlog job is away, just before its slot comes round.
-        await Task.Delay(slot - TimeProvider.System.GetUtcNow());
+        // A citation saves on the host while the backlog job is away, just as its slot comes round.
+        time.Now = slot;
         await client.SavePage("https://www.flickr.com/photos/cited/");
         var started = TimeProvider.System.GetTimestamp();
 
