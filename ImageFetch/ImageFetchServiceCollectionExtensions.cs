@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Text.Json;
 using CoasterpediaServices.ImageFetch.Auth;
 using CoasterpediaServices.ImageFetch.Clients.Commons;
 using CoasterpediaServices.ImageFetch.Clients.Flickr;
@@ -46,13 +45,7 @@ public static class ImageFetchServiceCollectionExtensions
         var geographConfig = configuration.GetRequiredSection(nameof(GeographConfig)).Get<GeographConfig>()
                               ?? throw new InvalidOperationException("GeographConfig configuration is missing");
 
-        services.AddRefitGeneratedClient<IGeographClient>(new RefitSettings
-            {
-                ContentSerializer = new SystemTextJsonContentSerializer(new JsonSerializerOptions
-                {
-                    PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
-                })
-            })
+        services.AddRefitGeneratedClient<IGeographClient>(RefitSettings.ForJsonContext(GeographJsonContext.Default))
             .ConfigureHttpClient(c =>
             {
                 c.BaseAddress = new Uri("https://api.geograph.org.uk");
@@ -60,26 +53,14 @@ public static class ImageFetchServiceCollectionExtensions
                 c.DefaultRequestHeaders.Add("X-Api-Key", geographConfig.ApiKey);
             });
 
-        services.AddRefitGeneratedClient<IWikimapiaClient>(new RefitSettings
-            {
-                ContentSerializer = new SystemTextJsonContentSerializer(new JsonSerializerOptions
-                {
-                    PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
-                })
-            })
+        services.AddRefitGeneratedClient<IWikimapiaClient>(RefitSettings.ForJsonContext(WikimapiaJsonContext.Default))
             .ConfigureHttpClient(c =>
             {
                 c.BaseAddress = new Uri("http://api.wikimapia.org");
                 c.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
             });
 
-        services.AddRefitGeneratedClient<IFlickrClient>(new RefitSettings
-            {
-                ContentSerializer = new SystemTextJsonContentSerializer(new JsonSerializerOptions
-                {
-                    PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-                })
-            })
+        services.AddRefitGeneratedClient<IFlickrClient>(RefitSettings.ForJsonContext(FlickrJsonContext.Default))
             .ConfigureHttpClient(c =>
             {
                 c.BaseAddress = new Uri("https://api.flickr.com");

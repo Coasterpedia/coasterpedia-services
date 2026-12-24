@@ -35,7 +35,8 @@ public class WaybackClientTests
         (string Name, string Value)? header = null)
     {
         var handler = new Capture(body, status, header);
-        var client = RestService.For<IWaybackClient>(new HttpClient(handler) { BaseAddress = new Uri("https://web.archive.org") });
+        var client = RestService.ForGenerated<IWaybackClient>(new HttpClient(handler) { BaseAddress = new Uri("https://web.archive.org") },
+            RefitSettings.ForJsonContext(WaybackJsonContext.Default));
         return (client, handler);
     }
 

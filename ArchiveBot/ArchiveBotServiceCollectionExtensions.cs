@@ -1,4 +1,3 @@
-using System.Text.Json;
 using CoasterpediaServices.ArchiveBot.Clients.Archive;
 using CoasterpediaServices.ArchiveBot.Clients.Wayback;
 using CoasterpediaServices.ArchiveBot.Events;
@@ -43,13 +42,7 @@ public static class ArchiveBotServiceCollectionExtensions
                 c.Timeout = TimeSpan.FromSeconds(30);
             });
 
-        services.AddRefitGeneratedClient<IWaybackClient>(new RefitSettings
-        {
-            ContentSerializer = new SystemTextJsonContentSerializer(new JsonSerializerOptions
-            {
-                PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
-            })
-        }).ConfigureHttpClient(c =>
+        services.AddRefitGeneratedClient<IWaybackClient>(RefitSettings.ForJsonContext(WaybackJsonContext.Default)).ConfigureHttpClient(c =>
         {
             c.BaseAddress = new Uri("https://web.archive.org");
             c.DefaultRequestHeaders.UserAgent.ParseAdd("CoasterpediaArchiveBot/1.0 (https://coasterpedia.net)");
