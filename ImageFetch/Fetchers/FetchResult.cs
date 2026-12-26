@@ -19,6 +19,17 @@ public record FetchResult
     /// extras. The gadget writes these verbatim; nothing is re-derived client-side.</summary>
     public required IReadOnlyList<string> Cards { get; init; }
 
+    /// <summary>Pixel size of <see cref="Bytes"/>, when known.</summary>
+    public int? Width { get; init; }
+    public int? Height { get; init; }
+
+    /// <summary>The photo's true size at the source, set only when <see cref="Bytes"/> is a smaller copy of it.</summary>
+    public int? FullWidth { get; init; }
+    public int? FullHeight { get; init; }
+
+    /// <summary>The source described the photo but wouldn't send it, so <see cref="Bytes"/> is empty.</summary>
+    public bool ImageRefused { get; init; }
+
     public string? Date { get; init; }
     public string? Latitude { get; init; }
     public string? Longitude { get; init; }
