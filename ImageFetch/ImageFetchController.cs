@@ -75,6 +75,11 @@ public class ImageFetchController : ControllerBase
                 result.Latitude,
                 result.Longitude,
                 result.OriginUrl,
+                result.Width,
+                result.Height,
+                result.FullWidth,
+                result.FullHeight,
+                result.ImageRefused,
                 result.SuggestedFileName
             }, JsonSerializerOptions.Web);
             Response.Headers["X-ImageFetch-Metadata"] = Convert.ToBase64String(Encoding.UTF8.GetBytes(metadataJson));

@@ -45,6 +45,32 @@ public class FlickrFetcher : ISourceFetcher
                        $"Flickr photo is not under a free licence ({licenseName}); it can't be imported.");
 
         var sizesEnvelope = await _flickrClient.GetPhotoSizesAsync(_config.ApiKey, photoId);
+        var photoPageUrl = photo.Urls.Url.FirstOrDefault(u => u.Type == "photopage")?.Content
+                           ?? $"https://www.flickr.com/photos/{photo.Owner.Nsid}/{photoId}/";
+        var provenance = ProvenanceBuilder.Build(SourceRegistry.Flickr, slug, photoPageUrl);
+        var result = new FetchResult
+        {
+            Bytes = [],
+            ContentType = "application/octet-stream",
+            SuggestedFileName = $"{photoId}.jpg",
+            Title = string.IsNullOrWhiteSpace(photo.Title?.Content) ? photoId : photo.Title!.Content,
+            Author = FlickrCredit.For(photo.Owner.Realname, photo.Owner.Username),
+            SourceUrl = photoPageUrl,
+            Source = provenance.Source,
+            License = provenance.License,
+            Cards = provenance.Cards,
+            Date = photo.Dates.Taken,
+            Latitude = photo.Location?.Latitude,
+            Longitude = photo.Location?.Longitude
+        };
+
+        // The licence and credit still help someone who downloads the photo by hand.
+        if (sizesEnvelope is { Stat: not "ok", Code: FlickrPhotoSizesEnvelope.OwnPhotosOnly })
+        {
+            _logger.LogWarning("Flickr refused the sizes of photo {PhotoId}: {Message}", photoId, sizesEnvelope.Message);
+            return result with { ImageRefused = true };
+        }
+
         var sizes = FlickrApiResult.EnsureOk(sizesEnvelope.Stat, sizesEnvelope.Message, sizesEnvelope.Sizes);
         var largest = sizes.Size.LastOrDefault()
                       ?? throw new ImageFetchException(502, "Flickr photo has no available sizes.");
@@ -57,25 +83,23 @@ public class FlickrFetcher : ISourceFetcher
 
         var bytes = await BoundedDownloader.DownloadAsync(_downloadClient, largest.Source, cancellationToken);
         var extension = Path.GetExtension(new Uri(largest.Source).AbsolutePath);
-        bytes = CorrectRotation(bytes, extension, photo.Rotation, reference);
-        var photoPageUrl = photo.Urls.Url.FirstOrDefault(u => u.Type == "photopage")?.Content
-                           ?? $"https://www.flickr.com/photos/{photo.Owner.Nsid}/{photoId}/";
-        var provenance = ProvenanceBuilder.Build(SourceRegistry.Flickr, slug, photoPageUrl);
+        var full = FlickrSmallCopy.FullSizeIfSmaller(bytes, largest);
+        if (full == null)
+        {
+            bytes = CorrectRotation(bytes, extension, photo.Rotation, reference);
+        }
 
-        return new FetchResult
+        var held = FlickrSmallCopy.SizeOf(bytes);
+
+        return result with
         {
             Bytes = bytes,
             ContentType = MimeTypes.FromExtension(extension),
             SuggestedFileName = $"{photoId}{extension}",
-            Title = string.IsNullOrWhiteSpace(photo.Title?.Content) ? photoId : photo.Title!.Content,
-            Author = FlickrCredit.For(photo.Owner.Realname, photo.Owner.Username),
-            SourceUrl = photoPageUrl,
-            Source = provenance.Source,
-            License = provenance.License,
-            Cards = provenance.Cards,
-            Date = photo.Dates.Taken,
-            Latitude = photo.Location?.Latitude,
-            Longitude = photo.Location?.Longitude
+            Width = held?.Width,
+            Height = held?.Height,
+            FullWidth = full?.Width,
+            FullHeight = full?.Height
         };
     }
 

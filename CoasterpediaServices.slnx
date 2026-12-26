@@ -7,6 +7,7 @@
   <Project Path="ArchiveBot.Tests/ArchiveBot.Tests.csproj" />
   <Project Path="Common/Common.csproj" />
   <Project Path="ImageFetch\ImageFetch.csproj" />
+  <Project Path="ImageFetch.Tests/ImageFetch.Tests.csproj" />
   <Project Path="InternalApi\InternalApi.csproj" />
   <Project Path="InternalApi.Tests/InternalApi.Tests.csproj" />
   <Project Path="Projector/Projector.csproj" />

@@ -31,7 +31,12 @@ public record FlickrUrls(List<FlickrUrl> Url);
 
 public record FlickrUrl(string Type, [property: JsonPropertyName("_content")] string Content);
 
-public record FlickrPhotoSizesEnvelope(string Stat, string? Message, FlickrSizes? Sizes);
+// Code 3 is "This API key can only access the calling user's own photos". Flickr applies it
+// key by key; ours is only capped at 1024px so far (December 2026).
+public record FlickrPhotoSizesEnvelope(string Stat, string? Message, FlickrSizes? Sizes, int? Code = null)
+{
+    public const int OwnPhotosOnly = 3;
+}
 
 public record FlickrSizes(List<FlickrSize> Size);
 
