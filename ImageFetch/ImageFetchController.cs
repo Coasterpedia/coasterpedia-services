@@ -68,6 +68,7 @@ public class ImageFetchController : ControllerBase
                 result.Title,
                 result.Author,
                 result.SourceUrl,
+                result.SourceUrlAlias,
                 result.Source,
                 result.License,
                 result.Cards,

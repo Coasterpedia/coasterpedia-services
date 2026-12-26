@@ -56,6 +56,8 @@ public class FlickrFetcher : ISourceFetcher
             Title = string.IsNullOrWhiteSpace(photo.Title?.Content) ? photoId : photo.Title!.Content,
             Author = FlickrCredit.For(photo.Owner.Realname, photo.Owner.Username),
             SourceUrl = photoPageUrl,
+            // A quarter of the wiki's Flickr files link by account number, not by name.
+            SourceUrlAlias = $"https://www.flickr.com/photos/{photo.Owner.Nsid}/{photoId}/",
             Source = provenance.Source,
             License = provenance.License,
             Cards = provenance.Cards,

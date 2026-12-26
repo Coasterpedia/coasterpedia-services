@@ -55,6 +55,15 @@ public class FlickrFetcherTests
     }
 
     [Fact]
+    public async Task The_page_is_given_by_name_and_by_account_number()
+    {
+        var result = await Fetch(Jpeg(1024, 768), new("ok", null, Sizes(1024, 768)));
+
+        Assert.Equal(Photo.ToString(), result.SourceUrl);
+        Assert.Equal("https://www.flickr.com/photos/1@N04/6822160326/", result.SourceUrlAlias);
+    }
+
+    [Fact]
     public async Task A_real_original_is_not_reported_as_small()
     {
         var result = await Fetch(Jpeg(3648, 2736), new("ok", null, Sizes(3648, 2736)));

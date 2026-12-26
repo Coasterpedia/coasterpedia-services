@@ -9,6 +9,9 @@ public record FetchResult
     public string? Author { get; init; }
     public required string SourceUrl { get; init; }
 
+    /// <summary>The same page under its other address, for finding files that link to it that way.</summary>
+    public string? SourceUrlAlias { get; init; }
+
     /// <summary>The Cargo <c>Source</c> label (e.g. "Flickr", "Wikimedia Commons").</summary>
     public required string Source { get; init; }
 
