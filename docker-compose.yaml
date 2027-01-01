@@ -28,6 +28,7 @@ services:
       GeographConfig__ApiKey: ${GEOGRAPH_API_KEY}
       GeographDeConfig__ApiKey: ${GEOGRAPH_DE_API_KEY}
       WikimapiaConfig__ApiKey: ${WIKIMAPIA_API_KEY}
+      YouTubeConfig__ApiKey: ${YOUTUBE_API_KEY}
       # The wiki's Redis, as its "coasterpedia" user (coasterpedia-web's docker-compose.yml).
       RedisOptions__ConnectionString: redis:6379,user=coasterpedia,password=${REDIS_PASSWORD}
       RedisOptions__Db: 1

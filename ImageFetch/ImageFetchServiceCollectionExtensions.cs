@@ -6,6 +6,7 @@ using CoasterpediaServices.ImageFetch.Clients.Flickr;
 using CoasterpediaServices.ImageFetch.Clients.Geograph;
 using CoasterpediaServices.ImageFetch.Clients.GeographDe;
 using CoasterpediaServices.ImageFetch.Clients.Wikimapia;
+using CoasterpediaServices.ImageFetch.Clients.YouTube;
 using CoasterpediaServices.ImageFetch.Fetchers;
 using CoasterpediaServices.ImageFetch.Options;
 using Microsoft.Extensions.Configuration;
@@ -67,6 +68,15 @@ public static class ImageFetchServiceCollectionExtensions
                 c.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
             });
 
+        var youTubeConfig = configuration.GetSection(nameof(YouTubeConfig)).Get<YouTubeConfig>() ?? new YouTubeConfig();
+        services.AddRefitGeneratedClient<IYouTubeClient>(RefitSettings.ForJsonContext(YouTubeJsonContext.Default))
+            .ConfigureHttpClient(c =>
+            {
+                c.BaseAddress = new Uri("https://www.googleapis.com");
+                c.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
+                c.DefaultRequestHeaders.Add("X-Goog-Api-Key", youTubeConfig.ApiKey);
+            });
+
         services.AddHttpClient<CommonsClient>()
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
             {
@@ -114,6 +124,8 @@ public static class ImageFetchServiceCollectionExtensions
         services.AddHttpClient<WikimapiaFetcher>()
             .ConfigureHttpClient(c => c.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent));
         services.AddTransient<ISourceFetcher>(sp => sp.GetRequiredService<WikimapiaFetcher>());
+
+        services.AddTransient<ISourceFetcher, YouTubeFetcher>();
 
         services.AddSingleton<ImageFetchDispatcher>();
 

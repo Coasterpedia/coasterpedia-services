@@ -19,7 +19,9 @@ public static class ProvenanceBuilder
         var licence = LicenseCatalog.Get(slug)
             ?? throw new ImageFetchException(422, $"Unsupported licence '{slug}'; it can't be imported.");
 
-        var cards = new List<string> { $"{{{{{source.CardTemplate}|{sourceUrl}}}}}" };
+        // A bare "=" (youtube.com/watch?v=…) would make the link a named parameter and lose it.
+        var link = sourceUrl.Replace("=", "{{=}}");
+        var cards = new List<string> { $"{{{{{source.CardTemplate}|{link}}}}}" };
         if (!source.SelfLicensing)
         {
             cards.Add(licence.Card);
